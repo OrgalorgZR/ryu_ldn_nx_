@@ -27,10 +27,11 @@ jobs:
         run: |
           git config --global --add safe.directory '*'
           git submodule update --init sysmodule/Atmosphere-libs overlay/libultrahand
-          git -C sysmodule/Atmosphere-libs log -1 --format='Atmosphere-libs en %h: %s'
+          git -C sysmodule/Atmosphere-libs log -1 --format='Atmosphere-libs en %h: %s'    
 
       - name: Actualizar libnx
         run: |
+          export DEVKITPRO=/opt/devkitpro
           git clone --depth 1 https://github.com /tmp/libnx
           make -C /tmp/libnx install
 
