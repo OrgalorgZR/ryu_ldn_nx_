@@ -32,7 +32,7 @@ jobs:
       - name: Actualizar libnx
         run: |
           export DEVKITPRO=/opt/devkitpro
-          git clone --depth 1 https://github.com /tmp/libnx
+          git clone --depth 1 https://github.com/switchbrew/libnx.git /tmp/libnx
           make -C /tmp/libnx install
 
       - name: Compilar libstratosphere
