@@ -728,6 +728,7 @@ Result ICommunicationService::Finalize() {
 // ============================================================================
 
 Result ICommunicationService::GetState(ams::sf::Out<u32> state) {
+    LOG_INFO("CMD GetState");
     // No update() call needed — the receive thread processes packets
     // asynchronously and updates state via HandleServerPacket + events.
 
@@ -747,6 +748,7 @@ Result ICommunicationService::GetState(ams::sf::Out<u32> state) {
 }
 
 Result ICommunicationService::GetNetworkInfo(ams::sf::Out<NetworkInfo> buffer) {
+    LOG_INFO("CMD GetNetworkInfo");
     // No update() call needed — the receive thread processes packets
     // asynchronously and updates m_network_info via HandleServerPacket.
 
@@ -760,6 +762,7 @@ Result ICommunicationService::GetNetworkInfo(ams::sf::Out<NetworkInfo> buffer) {
 }
 
 Result ICommunicationService::GetIpv4Address(ams::sf::Out<u32> address, ams::sf::Out<u32> mask) {
+    LOG_INFO("CMD GetIpv4Address");
     // If connected to RyuLdn server and we have a proxy config, return the virtual IP
     // This is critical for LDN communication - the game needs to use the proxy IP
     if (m_server_connected && m_proxy_config.proxy_ip != 0) {
@@ -786,11 +789,13 @@ Result ICommunicationService::GetIpv4Address(ams::sf::Out<u32> address, ams::sf:
 }
 
 Result ICommunicationService::GetDisconnectReason(ams::sf::Out<u32> reason) {
+    LOG_INFO("CMD GetDisconnectReason");
     reason.SetValue(static_cast<u32>(m_disconnect_reason));
     R_SUCCEED();
 }
 
 Result ICommunicationService::GetSecurityParameter(ams::sf::Out<SecurityParameter> out) {
+    LOG_INFO("CMD GetSecurityParameter");
     SecurityParameter param;
     std::scoped_lock lock(m_shared_mutex);
     NetworkInfo2SecurityParameter(&m_network_info, &param);
@@ -799,6 +804,7 @@ Result ICommunicationService::GetSecurityParameter(ams::sf::Out<SecurityParamete
 }
 
 Result ICommunicationService::GetNetworkConfig(ams::sf::Out<NetworkConfig> out) {
+    LOG_INFO("CMD GetNetworkConfig");
     NetworkConfig config;
     std::scoped_lock lock(m_shared_mutex);
     NetworkInfo2NetworkConfig(&m_network_info, &config);
