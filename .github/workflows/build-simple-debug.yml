@@ -1,0 +1,64 @@
+name: Build Simple
+
+# Compila solo el sysmodule + overlay y genera el zip para la SD.
+# No usa pruebas, ni LdnServer, ni el contenedor de ghcr.io.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compilar sysmodule y overlay
+    runs-on: ubuntu-latest
+    container: devkitpro/devkita64:latest
+
+    steps:
+      - name: Instalar git y zip
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git zip ca-certificates
+
+      - name: Checkout (sin submodulos)
+        uses: actions/checkout@v4
+
+      - name: Descargar solo los submodulos necesarios
+        run: |
+          git config --global --add safe.directory '*'
+          git submodule update --init sysmodule/Atmosphere-libs overlay/libultrahand
+          git -C sysmodule/Atmosphere-libs log -1 --format='Atmosphere-libs en %h: %s'
+
+      - name: Compilar libstratosphere
+        run: |
+          export DEVKITPRO=/opt/devkitpro
+          export DEVKITA64=$DEVKITPRO/devkitA64
+          export PATH=$DEVKITPRO/tools/bin:$DEVKITA64/bin:$PATH
+          cd sysmodule/Atmosphere-libs/libstratosphere
+          make -j"$(nproc)" nx_release
+
+      - name: Compilar sysmodule, overlay y zip
+        run: |
+          export DEVKITPRO=/opt/devkitpro
+          export DEVKITARM=$DEVKITPRO/devkitARM
+          export DEVKITA64=$DEVKITPRO/devkitA64
+          export PATH=$DEVKITPRO/tools/bin:$DEVKITA64/bin:$PATH
+          cp sysmodule/res/app.json /tmp/app.json
+          cd sysmodule && make -j4 all APP_JSON=/tmp/app.json
+          cd ../overlay && make -j4 all
+          cd ../sysmodule && make dist APP_JSON=/tmp/app.json
+
+      - name: Subir zip para la SD
+        uses: actions/upload-artifact@v4
+        with:
+          name: ryu_ldn_nx-release
+          path: ryu_ldn_nx-release.zip
+
+      - name: Subir simbolos de depuracion (para analizar errores fatales)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ryu_ldn_nx-debug
+          path: |
+            sysmodule/ryu_ldn_nx.elf
+            sysmodule/ryu_ldn_nx.nso
+          if-no-files-found: warn
