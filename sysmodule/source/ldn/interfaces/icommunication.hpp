@@ -78,7 +78,7 @@
     AMS_SF_METHOD_INFO(C, H, 303, Result, ConnectPrivate,                                                               \
         (const ams::mitm::ldn::ConnectPrivateData &data), (data))                                                              \
     /* Other stubs */                                                                                                   \
-    AMS_SF_METHOD_INFO(C, H, 104, Result, SetWirelessControllerRestriction, (), ())                                     \
+    AMS_SF_METHOD_INFO(C, H, 104, Result, SetWirelessControllerRestriction, (u32 restriction), (restriction))                       \
     AMS_SF_METHOD_INFO(C, H, 205, Result, Reject, (u32 nodeId), (nodeId))                                               \
     AMS_SF_METHOD_INFO(C, H, 208, Result, AddAcceptFilterEntry, (), ())                                                 \
     AMS_SF_METHOD_INFO(C, H, 209, Result, ClearAcceptFilter, (), ())

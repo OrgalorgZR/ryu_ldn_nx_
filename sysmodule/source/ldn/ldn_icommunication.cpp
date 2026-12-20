@@ -807,6 +807,7 @@ Result ICommunicationService::GetNetworkConfig(ams::sf::Out<NetworkConfig> out) 
 }
 
 Result ICommunicationService::AttachStateChangeEvent(ams::sf::Out<ams::sf::CopyHandle> handle) {
+    LOG_INFO("AttachStateChangeEvent() called");
     handle.SetValue(m_state_machine.GetStateChangeEventHandle(), false);
     R_SUCCEED();
 }
@@ -1709,7 +1710,8 @@ Result ICommunicationService::ConnectPrivate(const ConnectPrivateData &data) {
 // Other Operations
 // ============================================================================
 
-Result ICommunicationService::SetWirelessControllerRestriction() {
+Result ICommunicationService::SetWirelessControllerRestriction(u32 restriction) {
+    LOG_INFO("SetWirelessControllerRestriction(%u) called", restriction);
     // Stub - wireless controller restriction not needed for online play
     R_SUCCEED();
 }
@@ -1787,11 +1789,13 @@ Result ICommunicationService::Reject(u32 nodeId) {
 }
 
 Result ICommunicationService::AddAcceptFilterEntry() {
+    LOG_INFO("AddAcceptFilterEntry() called");
     // Stub - accept filter not implemented
     R_SUCCEED();
 }
 
 Result ICommunicationService::ClearAcceptFilter() {
+    LOG_INFO("ClearAcceptFilter() called");
     // Stub - accept filter not implemented
     R_SUCCEED();
 }

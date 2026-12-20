@@ -331,7 +331,7 @@ public:
      * @return Result code (stub)
      */
     /// @gdb{tag="LDN:OPS", msg="SetWirelessControllerRestriction"}
-    Result SetWirelessControllerRestriction();
+    Result SetWirelessControllerRestriction(u32 restriction);
 
     /**
      * @brief Reject a node from the network
