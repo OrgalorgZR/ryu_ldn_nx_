@@ -59,3 +59,12 @@ jobs:
         with:
           name: ryu_ldn_nx-release
           path: ryu_ldn_nx-release.zip
+
+      - name: Subir simbolos de depuracion
+        uses: actions/upload-artifact@v4
+        with:
+          name: ryu_ldn_nx-debug
+          path: |
+            sysmodule/ryu_ldn_nx.elf
+            sysmodule/ryu_ldn_nx.nso
+          if-no-files-found: warn
