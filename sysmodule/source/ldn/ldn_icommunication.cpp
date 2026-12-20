@@ -1722,6 +1722,16 @@ Result ICommunicationService::SetWirelessControllerRestriction(u32 restriction) 
     R_SUCCEED();
 }
 
+Result ICommunicationService::SetWirelessAudioPolicy(u32 mode) {
+    LOG_INFO("SetWirelessAudioPolicy(%u) called", mode);
+    R_SUCCEED();
+}
+
+Result ICommunicationService::SetProtocol(u32 protocol) {
+    LOG_INFO("SetProtocol(%u) called", protocol);
+    R_SUCCEED();
+}
+
 Result ICommunicationService::Reject(u32 nodeId) {
     LOG_INFO("Reject() called, nodeId=%u", nodeId);
 

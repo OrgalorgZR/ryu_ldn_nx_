@@ -332,6 +332,8 @@ public:
      */
     /// @gdb{tag="LDN:OPS", msg="SetWirelessControllerRestriction"}
     Result SetWirelessControllerRestriction(u32 restriction);
+    Result SetWirelessAudioPolicy(u32 mode);
+    Result SetProtocol(u32 protocol);
 
     /**
      * @brief Reject a node from the network
