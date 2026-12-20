@@ -29,6 +29,16 @@ jobs:
           git submodule update --init sysmodule/Atmosphere-libs overlay/libultrahand
           git -C sysmodule/Atmosphere-libs log -1 --format='Atmosphere-libs en %h: %s'
 
+      - name: Actualizar libnx a la ultima version
+        run: |
+          export DEVKITPRO=/opt/devkitpro
+          export DEVKITA64=$DEVKITPRO/devkitA64
+          export PATH=$DEVKITPRO/tools/bin:$DEVKITA64/bin:$PATH
+          git clone --depth 1 https://github.com/switchbrew/libnx.git /tmp/libnx
+          cd /tmp/libnx
+          make -j"$(nproc)" install
+          grep -rn "FsStorageForBatchRead" $DEVKITPRO/libnx/include | head -2
+
       - name: Parche de diagnostico en libstratosphere (log de comandos desconocidos)
         run: |
           F=sysmodule/Atmosphere-libs/libstratosphere/source/sf/cmif/sf_cmif_service_dispatch.cpp
