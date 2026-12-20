@@ -194,7 +194,13 @@ namespace ams {
                 virtual ams::Result OnNeedsToAccept(int port_index, Server* server) override;
             };
 
-            ServerManager g_server_manager;
+            // One ServerManager per MITM service. Each manager owns its own domain
+            // object table. ldn:u and bsd:u are two different real services whose
+            // domain object ids are only unique within each service, so sharing a
+            // single table made Atmosphere abort (AllocateSpecificEntries) when a
+            // client such as NSO GBA converted both of its sessions to domains.
+            ServerManager g_ldn_server_manager;
+            ServerManager g_bsd_server_manager;
 
             // Global counters for session tracking
             static u32 g_ldn_session_counter = 0;
@@ -249,44 +255,42 @@ namespace ams {
                 }
             }
 
-            // Extra threads for parallel request handling
-            alignas(os::MemoryPageSize) u8 g_extra_thread_stacks[NumExtraThreads][ThreadStackSize];
-            os::ThreadType g_extra_threads[NumExtraThreads];
+            // Threads for parallel request handling.
+            // ldn:u: this thread plus NumExtraThreads; bsd:u: NumBsdThreads.
+            const size_t NumBsdThreads = 2;
+            const size_t NumWorkerThreads = NumExtraThreads + NumBsdThreads;
 
-            void LoopServerThread(void*) {
-                g_server_manager.LoopProcess();
+            alignas(os::MemoryPageSize) u8 g_extra_thread_stacks[NumWorkerThreads][ThreadStackSize];
+            os::ThreadType g_extra_threads[NumWorkerThreads];
+
+            void LoopServerThread(void* arg) {
+                static_cast<ServerManager*>(arg)->LoopProcess();
             }
 
             void ProcessForServerOnAllThreads(void*) {
-                // Initialize extra threads
-                if constexpr (NumExtraThreads > 0) {
-                    const s32 priority = os::GetThreadCurrentPriority(os::GetCurrentThread());
-                    for (size_t i = 0; i < NumExtraThreads; i++) {
-                        R_ABORT_UNLESS(os::CreateThread(g_extra_threads + i, LoopServerThread,
-                                                         nullptr, g_extra_thread_stacks[i],
-                                                         ThreadStackSize, priority));
-                        os::SetThreadNamePointer(g_extra_threads + i, "ryu_ldn::Thread");
-                    }
+                // Initialize worker threads (first ones serve ldn:u, the rest bsd:u)
+                const s32 priority = os::GetThreadCurrentPriority(os::GetCurrentThread());
+                for (size_t i = 0; i < NumWorkerThreads; i++) {
+                    ServerManager* manager = (i < NumExtraThreads) ? &g_ldn_server_manager : &g_bsd_server_manager;
+                    R_ABORT_UNLESS(os::CreateThread(g_extra_threads + i, LoopServerThread,
+                                                     manager, g_extra_thread_stacks[i],
+                                                     ThreadStackSize, priority));
+                    os::SetThreadNamePointer(g_extra_threads + i, "ryu_ldn::Thread");
                 }
 
-                // Start extra threads
-                if constexpr (NumExtraThreads > 0) {
-                    for (size_t i = 0; i < NumExtraThreads; i++) {
-                        os::StartThread(g_extra_threads + i);
-                    }
+                // Start worker threads
+                for (size_t i = 0; i < NumWorkerThreads; i++) {
+                    os::StartThread(g_extra_threads + i);
                 }
 
-                // Loop this thread
-                LoopServerThread(nullptr);
+                // Loop this thread on ldn:u
+                LoopServerThread(&g_ldn_server_manager);
 
-                // Wait for extra threads to finish
-                if constexpr (NumExtraThreads > 0) {
-                    for (size_t i = 0; i < NumExtraThreads; i++) {
-                        os::WaitThread(g_extra_threads + i);
-                    }
+                // Wait for worker threads to finish
+                for (size_t i = 0; i < NumWorkerThreads; i++) {
+                    os::WaitThread(g_extra_threads + i);
                 }
             }
-
         }
 
     }
@@ -472,7 +476,7 @@ namespace ams {
         // Register ldn:u MITM service (port 0)
         LOG_INFO("Registering ldn:u MITM service");
         constexpr sm::ServiceName LdnMitmServiceName = sm::ServiceName::Encode("ldn:u");
-        R_ABORT_UNLESS((mitm::g_server_manager.RegisterMitmServer<
+        R_ABORT_UNLESS((mitm::g_ldn_server_manager.RegisterMitmServer<
             mitm::ldn::LdnMitMService>(mitm::PortIndex_LdnMitm, LdnMitmServiceName)));
         LOG_INFO("ldn:u MITM service registered successfully");
 
@@ -480,7 +484,7 @@ namespace ams {
         // This allows us to intercept game sockets that target LDN addresses (10.114.x.x)
         LOG_INFO("Registering bsd:u MITM service");
         constexpr sm::ServiceName BsdMitmServiceName = sm::ServiceName::Encode("bsd:u");
-        R_ABORT_UNLESS((mitm::g_server_manager.RegisterMitmServer<
+        R_ABORT_UNLESS((mitm::g_bsd_server_manager.RegisterMitmServer<
             mitm::bsd::BsdMitmService>(mitm::PortIndex_BsdMitm, BsdMitmServiceName)));
         LOG_INFO("bsd:u MITM service registered successfully");
 
