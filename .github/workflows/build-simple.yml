@@ -27,13 +27,13 @@ jobs:
         run: |
           git config --global --add safe.directory '*'
           git submodule update --init sysmodule/Atmosphere-libs overlay/libultrahand
-          git -C sysmodule/Atmosphere-libs log -1 --format='Atmosphere-libs en %h: %s'    
+          git -C sysmodule/Atmosphere-libs log -1 --format='Atmosphere-libs en %h: %s'
 
-      - name: Actualizar libnx
+      - name: Parche de diagnostico en libstratosphere (log de comandos desconocidos)
         run: |
-          export DEVKITPRO=/opt/devkitpro
-          git clone --depth 1 https://github.com/switchbrew/libnx.git /tmp/libnx
-          make -C /tmp/libnx install
+          F=sysmodule/Atmosphere-libs/libstratosphere/source/sf/cmif/sf_cmif_service_dispatch.cpp
+          sed -i 's|        R_UNLESS(cmd_handler != nullptr, sf::cmif::ResultUnknownCommandId());|        if (cmd_handler == nullptr) { extern void ryu_hook(unsigned int, unsigned int) __asm__("ryu_unknown_cmd_hook") __attribute__((weak)); if (ryu_hook != nullptr) { ryu_hook(interface_id_for_debug, cmd_id); } }\n        R_UNLESS(cmd_handler != nullptr, sf::cmif::ResultUnknownCommandId());|' $F
+          grep -n "ryu_hook" $F
 
       - name: Compilar libstratosphere
         run: |
@@ -60,7 +60,7 @@ jobs:
           name: ryu_ldn_nx-release
           path: ryu_ldn_nx-release.zip
 
-      - name: Subir simbolos de depuracion
+      - name: Subir simbolos de depuracion (para analizar errores fatales)
         uses: actions/upload-artifact@v4
         with:
           name: ryu_ldn_nx-debug

@@ -542,3 +542,8 @@ void operator delete[](void* p) {
 void operator delete[](void* p, size_t size) {
     return ams::mitm::Deallocate(p, size);
 }
+
+/* Gancho de diagnostico: lo llama libstratosphere cuando llega un comando IPC desconocido. */
+extern "C" void ryu_unknown_cmd_hook(unsigned int interface_id, unsigned int cmd_id) {
+    LOG_INFO("UNKNOWN IPC COMMAND: interface=0x%08x cmd=%u", interface_id, cmd_id);
+}
